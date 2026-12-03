@@ -150,6 +150,8 @@ details.area[open]{background:#fafbfd;border-radius:8px}
 .tag.ok{background:#e3f2ec;color:var(--e)}.tag.warn{background:#fbf0d9;color:#9a6a0c}.tag.bad{background:#f8e1df;color:var(--m)}.tag.nt{background:#eef2f6;color:var(--mut)}
 .alert{border:1px solid var(--ln);border-left:5px solid var(--m);border-radius:10px;padding:12px;margin-bottom:10px}
 .alert.at{border-left-color:var(--e);opacity:.75}
+details.atendidas{margin-top:6px}
+details.atendidas>summary{cursor:pointer;color:var(--navy);font-weight:700;font-size:14px;padding:10px 12px;background:#eef3f8;border-radius:10px;margin-bottom:10px}
 .alert.sg{border-left-color:var(--r)}
 .alert .h{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:14px}
 .alert .mot{margin:8px 0;font-size:14px}
@@ -244,7 +246,7 @@ details.area[open]{background:#fafbfd;border-radius:8px}
     <div class="card"><h3>Seguridad y trato digno</h3><p class="cs">% de respuestas "Sí" (en la pregunta de incidente no resuelto, "Sí" es negativo).</p><div id="tblSeg"></div></div>
     <div class="card"><h3 id="tendTit">Tendencia</h3><p class="cs" id="tendSub"></p><div id="tendencia"></div></div>
   </div>
-  <div class="card"><h3>Alertas para seguimiento</h3><p class="cs" id="alertasDesc">Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Plazo para atenderla: 48 h (cada alerta muestra cuánto lleva). También se muestran las alertas de periodos anteriores que siguen sin marcarse como atendidas.</p><div id="alertas"></div></div>
+  <div class="card"><h3>Alertas para seguimiento</h3><p class="cs" id="alertasDesc">Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Plazo para atenderla: 48 h (cada alerta muestra cuánto lleva). También se muestran las de periodos anteriores que siguen sin atender. Al marcarla como Atendida sale de la lista y queda en "Ver alertas atendidas".</p><div id="alertas"></div></div>
   <div class="grid2">
     <div class="card"><h3>Quejas y sugerencias</h3><p class="cs" id="notaCom" style="display:none">Solo se muestran las que mencionan Admisión, Recepción, Cocina (comida, dieta…) o Cajas (cobro, factura, pago…).</p><div id="comentarios"></div></div>
     <div class="card"><h3>Reconocimientos</h3><p class="cs" id="notaRec" style="display:none">Solo se muestran los que mencionan Admisión, Recepción, Cocina o Cajas.</p><div id="reconoc"></div></div>
@@ -594,7 +596,7 @@ function abrirModal(h){ $('#mbox').innerHTML=h; $('#ov').hidden=false; }
 function cerrarModal(){ $('#ov').hidden=true; $('#mbox').innerHTML=''; }
 
 /* ===================== PANEL ===================== */
-let PIN = null, FILAS = [], ROL = 'general';
+let PIN = null, FILAS = [], ROL = 'general', VER_ATENDIDAS = false;
 /* Acceso por PIN: 'general' ve todo; 'admision' solo ve las preguntas de Admisión
    (y la Recepción de Urgencias). El servidor solo le envía esos datos. */
 const ADM_AREAS = ['adm','nut','caj','urec','uegr'];   // Admisión, Alimentos, Cajas, Recepción y Egreso de Urgencias
@@ -684,8 +686,8 @@ function abrirPanel(){
   $('#tblSeg').closest('.grid2').style.gridTemplateColumns = esAdm() ? '1fr' : '';
   $('#notaCom').style.display = $('#notaRec').style.display = esAdm() ? '' : 'none';
   $('#alertasDesc').textContent = esAdm()
-    ? 'Se genera alerta cuando una pregunta de Admisión, Alimentos, Cajas o Recepción/Egreso de Urgencias se califica como "Malo". Plazo para atenderla: 48 h. El seguimiento que registre aquí es propio de esta vista.'
-    : 'Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Plazo para atenderla: 48 h (cada alerta muestra cuánto lleva). También se muestran las alertas de periodos anteriores que siguen sin marcarse como atendidas.';
+    ? 'Se genera alerta cuando una pregunta de Admisión, Alimentos, Cajas o Recepción/Egreso de Urgencias se califica como "Malo". Plazo para atenderla: 48 h. El seguimiento que registre aquí es propio de esta vista. Al marcarla como Atendida sale de la lista y queda en "Ver alertas atendidas".'
+    : 'Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Plazo para atenderla: 48 h (cada alerta muestra cuánto lleva). También se muestran las de periodos anteriores que siguen sin atender. Al marcarla como Atendida sale de la lista y queda en "Ver alertas atendidas".';
   if(!$('#fDesde').value){ $('#fModo').value='semana'; fijarPeriodo('semana', new Date()); }
   $('#fServ').innerHTML = '<option value="">Todos</option>'+SERVICIOS.map(s=>`<option>${esc(s)}</option>`).join('');
   cargarPanel();
@@ -902,7 +904,7 @@ function renderPanel(){
   const desdeP = $('#fDesde').value;
   const arrastradas = filtrar('', '').filter(f=>f.alerta==='Sí' && f.fecha<desdeP && f.estadoSeguimiento!=='Atendida');
   const al = F.filter(f=>f.alerta==='Sí').concat(arrastradas).sort((a,b)=>{const pa=a.estadoSeguimiento==='Atendida'?1:0,pb2=b.estadoSeguimiento==='Atendida'?1:0; return pa-pb2 || (b.fechaHora||'').localeCompare(a.fechaHora||'');});
-  $('#alertas').innerHTML = al.length ? al.map(f=>{
+  const tarjetaAlerta = f=>{
     const est=f.estadoSeguimiento||'Pendiente', c=est==='Atendida'?'at':(est==='En seguimiento'?'sg':'');
     const contacto = f.contacto==='Sí' ? `<div class="hint">Contacto: ${esc(f.contactoNombre||'')} ${esc(f.contactoTel||'')}</div>`:'';
     const P = plazo(f);
@@ -919,7 +921,12 @@ function renderPanel(){
         <button class="btn nav sm" data-seg>Guardar</button>
       </div>${f.fechaSeguimiento?`<div class="hint">Última actualización: ${esc(f.fechaSeguimiento)}</div>`:''}
       ${!esAdm()&&f.estadoSegAdm?`<div class="hint">Seguimiento de Admisión: <b>${esc(f.estadoSegAdm)}</b>${f.notaSegAdm?' — '+esc(f.notaSegAdm):''}${f.fechaSegAdm?' ('+esc(f.fechaSegAdm)+')':''}</div>`:''}
-    </div>`;}).join('') : '<div class="empty">Sin alertas en el periodo. 👍</div>';
+    </div>`;};
+  // Las atendidas salen de la lista y quedan guardadas en un apartado plegable
+  const activas = al.filter(f=>f.estadoSeguimiento!=='Atendida'), atendidas = al.filter(f=>f.estadoSeguimiento==='Atendida');
+  $('#alertas').innerHTML = (activas.length ? activas.map(tarjetaAlerta).join('') : `<div class="empty">${al.length?'✅ No hay alertas pendientes: todas las del periodo están atendidas.':'Sin alertas en el periodo. 👍'}</div>`)
+    + (atendidas.length ? `<details class="atendidas" ${VER_ATENDIDAS?'open':''}><summary>Ver ${plural(atendidas.length,'alerta atendida','alertas atendidas')} en este periodo</summary>${atendidas.map(tarjetaAlerta).join('')}</details>` : '');
+  const det = $('#alertas details.atendidas'); if(det) det.addEventListener('toggle',()=>{ VER_ATENDIDAS = det.open; });
 
   // Comentarios / reconocimientos
   const origen = f => {
