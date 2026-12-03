@@ -91,6 +91,10 @@ footer a{color:var(--mut)}
 .up{color:var(--e)}.down{color:var(--m)}.eq{color:var(--mut)}
 .dl small{font-weight:400;color:var(--mut)}
 .wnav{display:flex;align-items:flex-end;gap:6px}
+.modos{display:flex;border:2px solid var(--navy);border-radius:10px;overflow:hidden}
+.modos button{border:0;background:#fff;color:var(--navy);font-weight:700;font-size:14px;padding:8px 14px;cursor:pointer}
+.modos button+button{border-left:1px solid var(--ln)}
+.modos button.on{background:var(--navy);color:#fff}
 .wnav .btn{padding:8px 12px}
 #repTitulo{background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 #repTitulo b{font-size:18px}#repTitulo span{opacity:.85;font-size:14px}
@@ -137,6 +141,7 @@ details.area[open]{background:#fafbfd;border-radius:8px}
 .alert .seg select,.alert .seg input{padding:8px;font-size:14px}
 .com{border-bottom:1px solid var(--ln);padding:10px 0;font-size:14px}
 .com small{color:var(--mut)}
+.com mark{background:#fbf0d9;color:inherit;border-radius:3px;padding:0 2px}
 .com .orig{margin-top:8px;background:#f3f6fa;border-left:3px solid var(--teal);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--tx);line-height:1.5}
 .com .orig span{color:var(--mut);font-size:12px}
 .empty{color:var(--mut);font-size:14px;padding:8px 0}
@@ -193,7 +198,9 @@ details.area[open]{background:#fafbfd;border-radius:8px}
 <!-- ============ PANEL ============ -->
 <main id="vPanel" hidden>
   <div class="toolbar">
-    <label>Revisar por<select id="fModo"><option value="semana">Semana</option><option value="mes">Mes</option><option value="rango">Fechas personalizadas</option></select></label>
+    <label>Vista
+      <div class="modos" role="group" aria-label="Vista del periodo"><button type="button" data-modo="semana">Semanal</button><button type="button" data-modo="mes">Mensual</button><button type="button" data-modo="rango">Fechas</button></div>
+      <select id="fModo" hidden><option value="semana">Semana</option><option value="mes">Mes</option><option value="rango">Fechas personalizadas</option></select></label>
     <div class="wnav"><button class="btn sec sm" id="btnPrev" title="Periodo anterior">◀</button><button class="btn sec sm" id="btnHoy">Actual</button><button class="btn sec sm" id="btnNext" title="Periodo siguiente">▶</button></div>
     <label>Desde<input type="date" id="fDesde"></label>
     <label>Hasta<input type="date" id="fHasta"></label>
@@ -223,8 +230,8 @@ details.area[open]{background:#fafbfd;border-radius:8px}
   </div>
   <div class="card"><h3>Alertas para seguimiento</h3><p class="cs" id="alertasDesc">Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Turnar al jefe de área en ≤ 48 h. También se muestran las alertas de periodos anteriores que siguen sin marcarse como atendidas.</p><div id="alertas"></div></div>
   <div class="grid2">
-    <div class="card"><h3>Quejas y sugerencias</h3><div id="comentarios"></div></div>
-    <div class="card"><h3>Reconocimientos</h3><div id="reconoc"></div></div>
+    <div class="card"><h3>Quejas y sugerencias</h3><p class="cs" id="notaCom" style="display:none">Solo se muestran las que mencionan Admisión, Recepción o Cocina (comida, alimentos, dieta…).</p><div id="comentarios"></div></div>
+    <div class="card"><h3>Reconocimientos</h3><p class="cs" id="notaRec" style="display:none">Solo se muestran los que mencionan Admisión, Recepción o Cocina.</p><div id="reconoc"></div></div>
   </div>
 </main>
 
@@ -574,7 +581,7 @@ function cerrarModal(){ $('#ov').hidden=true; $('#mbox').innerHTML=''; }
 let PIN = null, FILAS = [], ROL = 'general';
 /* Acceso por PIN: 'general' ve todo; 'admision' solo ve las preguntas de Admisión
    (y la Recepción de Urgencias). El servidor solo le envía esos datos. */
-const ADM_AREAS = ['adm','urec'];
+const ADM_AREAS = ['adm','nut','urec'];   // Admisión, Alimentos y nutrición, Recepción de Urgencias
 const esAdm = () => ROL==='admision';
 function areasPanel(fsv){
   const ok = a => !esAdm() || ADM_AREAS.includes(a.id);
@@ -630,15 +637,15 @@ const nomAnt = () => ({semana:'semana anterior',mes:'mes anterior',rango:'period
 
 function abrirPanel(){
   $('#vEncuesta').hidden=true; $('#navBtns').hidden=true; $('#vPanel').hidden=false;
-  $('#subTop').textContent = esAdm() ? 'Panel de resultados · Admisión' : 'Panel de resultados · Encuesta de satisfacción';
+  $('#subTop').textContent = esAdm() ? 'Panel de resultados · Admisión y Alimentos' : 'Panel de resultados · Encuesta de satisfacción';
   const P = areasPanel('');
   TODAS_KEYS = P.hosp.concat(P.urg).flatMap(a=>a.items.map(i=>i[0]));
   // Secciones que la vista de Admisión no muestra
   $('#tblSeg').closest('.card').style.display = esAdm() ? 'none' : '';
   $('#tblSeg').closest('.grid2').style.gridTemplateColumns = esAdm() ? '1fr' : '';
-  $('#comentarios').closest('.grid2').style.display = esAdm() ? 'none' : '';
+  $('#notaCom').style.display = $('#notaRec').style.display = esAdm() ? '' : 'none';
   $('#alertasDesc').textContent = esAdm()
-    ? 'Se genera alerta cuando una pregunta de Admisión (o de la Recepción de Urgencias) se califica como "Malo". El seguimiento que registre aquí es propio de Admisión.'
+    ? 'Se genera alerta cuando una pregunta de Admisión, de Alimentos y nutrición o de la Recepción de Urgencias se califica como "Malo". El seguimiento que registre aquí es propio de Admisión.'
     : 'Se genera alerta con cualquier calificación "Malo", un "No" en las preguntas de seguridad o un incidente sin resolver. Turnar al jefe de área en ≤ 48 h. También se muestran las alertas de periodos anteriores que siguen sin marcarse como atendidas.';
   if(!$('#fDesde').value){ $('#fModo').value='semana'; fijarPeriodo('semana', new Date()); }
   $('#fServ').innerHTML = '<option value="">Todos</option>'+SERVICIOS.map(s=>`<option>${esc(s)}</option>`).join('');
@@ -656,6 +663,9 @@ $('#fServ').addEventListener('change',()=>renderPanel());
   if($('#fDesde').value && $('#fHasta').value && $('#fDesde').value>$('#fHasta').value) $('#fHasta').value=$('#fDesde').value;
   renderPanel();
 }));
+document.querySelectorAll('.modos [data-modo]').forEach(b=>b.onclick=()=>{
+  $('#fModo').value=b.dataset.modo; $('#fModo').dispatchEvent(new Event('change'));
+});
 $('#fModo').addEventListener('change',()=>{ const m=$('#fModo').value; if(m!=='rango') fijarPeriodo(m, new Date()); renderPanel(); });
 $('#btnPrev').onclick=()=>moverPeriodo(-1);
 $('#btnNext').onclick=()=>moverPeriodo(1);
@@ -706,15 +716,17 @@ function delta(act, ant, unidad, menosEsMejor){
 const deltaCorto = (act,ant) => { if(act==null||ant==null) return '<span class="eq">—</span>'; const df=Math.round((act-ant)*10)/10; return df===0?'<span class="eq">=</span>':`<span class="${df>0?'up':'down'}">${df>0?'▲ +':'▼ '}${df.toFixed(1)}</span>`; };
 
 function renderPanel(){
-  const F = filtradas();
+  document.querySelectorAll('.modos [data-modo]').forEach(b=>b.classList.toggle('on', b.dataset.modo===$('#fModo').value));
+  const FT = filtradas();                                   // todas, incluidas las que solo traen un comentario
+  const F = esAdm() ? FT.filter(f=>!f.soloCom) : FT;        // las que cuentan en los indicadores
   const [dA,hA] = periodoAnterior();
-  const FA = filtrar(dA,hA);
+  const FA = filtrar(dA,hA).filter(f=>!esAdm()||!f.soloCom);
   const I = indicadores(F), A = indicadores(FA);
   const fsv = $('#fServ').value;
-  $('#repTitulo').innerHTML = `<b>${esc(nombrePeriodo())}</b>${esAdm()?'<span>Vista: Admisión</span>':''}<span>Servicio: ${esc(fsv||'Todos')}</span><span>Comparado con: ${fCorta(pf(dA))} – ${fLarga(pf(hA))}</span>`;
+  $('#repTitulo').innerHTML = `<b>${esc(nombrePeriodo())}</b>${esAdm()?'<span>Vista: Admisión y Alimentos</span>':''}<span>Servicio: ${esc(fsv||'Todos')}</span><span>Comparado con: ${fCorta(pf(dA))} – ${fLarga(pf(hA))}</span>`;
   $('#kpis').innerHTML = [
     {l:'Encuestas',v:I.n,d:'contestadas en el periodo',dl:delta(I.n,FA.length?A.n:0,'n'),c:''},
-    {l:esAdm()?'Satisfacción de Admisión':'Satisfacción global',v:pct(I.glob.sat),d:I.glob.val+' respuestas válidas',dl:delta(I.glob.sat,A.glob.sat,'%'),c:cls(I.glob.sat)},
+    {l:esAdm()?'Satisfacción Admisión y Alimentos':'Satisfacción global',v:pct(I.glob.sat),d:I.glob.val+' respuestas válidas',dl:delta(I.glob.sat,A.glob.sat,'%'),c:cls(I.glob.sat)},
     {gral:1,l:'Calificación general',v:pct(I.g1.sat),d:'"Calificación general de la atención"',dl:delta(I.g1.sat,A.g1.sat,'%'),c:cls(I.g1.sat)},
     {gral:1,l:'Índice de recomendación',v:I.nps==null?'—':Math.round(I.nps),d:I.npsN+' resp. · promotores − detractores',dl:delta(I.nps==null?null:Math.round(I.nps),A.nps==null?null:Math.round(A.nps),'n'),c:I.nps==null?'':(I.nps>=50?'ok':(I.nps>=0?'warn':'bad'))},
     {gral:1,l:'Regresaría a CMGA',v:pct(I.regSi),d:I.regN+' respuestas',dl:delta(I.regSi,A.regSi,'%'),c:cls(I.regSi)},
@@ -733,13 +745,13 @@ function renderPanel(){
   const cuentaDia=[0,0,0,0,0,0,0]; F.forEach(f=>{ if(f.fecha){ const d=pf(f.fecha); cuentaDia[(d.getDay()+6)%7]++; } });
   $('#resSub').textContent = I.n ? `${I.n} encuesta(s) contestada(s).` : '';
   $('#resumen').innerHTML = !I.n ? '<div class="empty">No hay encuestas en este periodo.</div>' : `<ul class="resumen">
-      <li>${esAdm()?'Satisfacción de Admisión':'Satisfacción global'}: <b>${pct(I.glob.sat)}</b> ${I.glob.sat!=null&&I.glob.sat>=META?'(cumple la meta)':'(por debajo de la meta de 90 %)'}.</li>
+      <li>${esAdm()?'Satisfacción Admisión y Alimentos':'Satisfacción global'}: <b>${pct(I.glob.sat)}</b> ${I.glob.sat!=null&&I.glob.sat>=META?'(cumple la meta)':'(por debajo de la meta de 90 %)'}.</li>
       ${aAlta?`<li>Área mejor evaluada: <b>${esc(aAlta.a.titulo)}</b> (${pct(aAlta.s.sat)}).</li>`:''}
       ${aBaja&&aBaja!==aAlta?`<li>Área más baja: <b>${esc(aBaja.a.titulo)}</b> (${pct(aBaja.s.sat)}).</li>`:''}
       ${baja&&baja.sat<META?`<li>Pregunta más baja: <b>${esc(ETIQ[baja.k])}</b> (${pct(baja.sat)}).</li>`:''}
       ${alta?`<li>Pregunta mejor evaluada: <b>${esc(ETIQ[alta.k])}</b> (${pct(alta.sat)}).</li>`:''}
       <li>Alertas: <b>${I.alertas}</b> (${I.pend} pendientes, ${I.seg} en seguimiento, ${I.atend} atendidas).</li>
-      ${esAdm()?'':`<li>Quejas o sugerencias: <b>${I.quejas}</b> · Reconocimientos: <b>${I.recon}</b>.</li>`}
+      <li>Quejas o sugerencias: <b>${FT.filter(f=>f.comentarios||f.incidenteDesc).length}</b> · Reconocimientos: <b>${FT.filter(f=>f.reconocimiento||f.reconocimientoEnf).length}</b>${esAdm()?' (que mencionan Admisión, Recepción o Cocina)':''}.</li>
       ${sinHab&&!esAdm()?`<li>${sinHab} encuesta(s) sin habitación o cubículo (capturadas antes de que fuera obligatorio).</li>`:''}
     </ul>
     <div class="hint" style="margin-top:10px">Encuestas por día de la semana:</div>
@@ -843,10 +855,12 @@ function renderPanel(){
     const nombre = f.contactoNombre ? `${quien?esc(quien)+': ':''}<b>${esc(f.contactoNombre)}</b>${f.contactoTel?' · Tel. '+esc(f.contactoTel):''}` : (quien?`Respondió: ${esc(quien)} (sin nombre)`:'');
     return `<div class="orig">${lin1}${nombre?`<br>${nombre}`:''}<br><span>Folio ${esc(f.folio)}</span></div>`;
   };
-  const com = F.filter(f=>f.comentarios||f.incidenteDesc).sort((a,b)=>(b.fechaHora||'').localeCompare(a.fechaHora||''));
-  $('#comentarios').innerHTML = com.length? com.map(f=>`<div class="com">${f.comentarios?`<div>${esc(f.comentarios)}</div>`:''}${f.incidenteDesc?`<div><b>Incidente:</b> ${esc(f.incidenteDesc)}</div>`:''}${origen(f)}</div>`).join('') : '<div class="empty">Sin quejas ni sugerencias en el periodo.</div>';
-  const rec = F.filter(f=>f.reconocimiento||f.reconocimientoEnf).sort((a,b)=>(b.fechaHora||'').localeCompare(a.fechaHora||''));
-  $('#reconoc').innerHTML = rec.length? rec.map(f=>`<div class="com">${f.reconocimientoEnf?`<div><b>Enfermería:</b> ${esc(f.reconocimientoEnf)}</div>`:''}${f.reconocimiento?`<div>${esc(f.reconocimiento)}</div>`:''}${origen(f)}</div>`).join('') : '<div class="empty">Sin reconocimientos en el periodo.</div>';
+  const PAL_ADM = /(admisi[oó]n(es)?|recepci[oó]n|recepcionistas?|cocin(a|ero|era)|comidas?|alimentos?|alimentaci[oó]n|desayunos?|almuerzo|cenas?|dietas?|nutrici[oó]n|nutri[oó]log[oa]|charolas?)/gi;
+  const txt = t => esAdm() ? esc(t).replace(PAL_ADM,'<mark>$1</mark>') : esc(t);
+  const com = FT.filter(f=>f.comentarios||f.incidenteDesc).sort((a,b)=>(b.fechaHora||'').localeCompare(a.fechaHora||''));
+  $('#comentarios').innerHTML = com.length? com.map(f=>`<div class="com">${f.comentarios?`<div>${txt(f.comentarios)}</div>`:''}${f.incidenteDesc?`<div><b>Incidente:</b> ${txt(f.incidenteDesc)}</div>`:''}${origen(f)}</div>`).join('') : '<div class="empty">Sin quejas ni sugerencias en el periodo.</div>';
+  const rec = FT.filter(f=>f.reconocimiento||f.reconocimientoEnf).sort((a,b)=>(b.fechaHora||'').localeCompare(a.fechaHora||''));
+  $('#reconoc').innerHTML = rec.length? rec.map(f=>`<div class="com">${f.reconocimientoEnf?`<div><b>Enfermería:</b> ${txt(f.reconocimientoEnf)}</div>`:''}${f.reconocimiento?`<div>${txt(f.reconocimiento)}</div>`:''}${origen(f)}</div>`).join('') : '<div class="empty">Sin reconocimientos en el periodo.</div>';
 }
 
 $('#alertas').addEventListener('click',async e=>{
