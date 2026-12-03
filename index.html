@@ -9,6 +9,7 @@
 :root{
   --navy:#1B3A6B; --teal:#1A8A6F; --bg:#F3F6FA; --card:#fff; --tx:#1d2733; --mut:#5f6b7a; --ln:#dbe2ea;
   --e:#1A8A6F; --b:#5DB98F; --r:#E3A72F; --m:#C8423B; --na:#8a96a3;
+  --gE:#16775F; --gB:#9FD8C0; --gR:#F2B53A; --gM:#C8423B;   /* colores de las barras de distribución */
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Arial,Helvetica,sans-serif}
@@ -104,7 +105,7 @@ footer a{color:var(--mut)}
 .dias{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .dias div{background:#f3f6fa;border-radius:8px;text-align:center;padding:6px 2px;font-size:12px;color:var(--mut)}
 .dias b{display:block;font-size:18px;color:var(--navy)}
-.crit td:first-child{width:46%}
+.crit td:first-child{width:34%}
 .grid2>*{min-width:0}
 .card{min-width:0;overflow-x:auto}
 @media (max-width:560px){.dias{gap:3px}.dias b{font-size:15px}.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:24px}.card table{font-size:12px}.stk{min-width:90px}}
@@ -117,8 +118,21 @@ th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;text-transfor
 td{border-bottom:1px solid var(--ln);padding:8px 6px;vertical-align:middle}
 .barw{background:#eef2f6;border-radius:6px;height:14px;position:relative;min-width:120px}
 .barw>i{display:block;height:100%;border-radius:6px}
-.stk{display:flex;height:16px;border-radius:6px;overflow:hidden;min-width:160px;background:#eef2f6}
-.stk>i{display:block;height:100%}
+.stk{display:flex;height:20px;border-radius:6px;overflow:hidden;min-width:170px;background:#eef2f6;gap:2px}
+.stk>i{display:flex;align-items:center;justify-content:center;height:100%;font-style:normal;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden}
+.sE{background:var(--gE);color:#fff}.sB{background:var(--gB);color:#0f4d3c}
+.sR{background:var(--gR);color:#5c3d00}.sM{background:var(--gM);color:#fff}
+.mb{display:flex;align-items:center;gap:6px;min-width:84px;margin-right:14px}
+.mb .tr{flex:1;height:12px;background:#eef2f6;border-radius:6px;overflow:hidden}
+.mb .tr i{display:block;height:100%;border-radius:6px}
+.mb b{min-width:18px;text-align:right;font-size:13px}.mb b.z{color:#b6c0cb;font-weight:400}
+th.cE{color:var(--gE)}th.cB{color:#3f9b78}th.cR{color:#b07800}th.cM{color:var(--gM)}
+th.cE,th.cB,th.cR,th.cM{text-align:left}
+.leyenda{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.leyenda .stk{min-width:0;height:auto;padding:0;background:none;border-radius:6px}
+.leyenda span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px}
+.cnt{display:inline-block;min-width:26px;text-align:center;font-weight:700;border-radius:10px;padding:2px 6px;font-size:13px}
+.cnt.r{background:#fdf1d6;color:#8a5a00}.cnt.m{background:#f8e1df;color:var(--m)}.cnt.z{color:var(--mut);font-weight:400}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-bottom:8px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
 details.area{border-top:1px solid var(--ln);padding:6px 0}
@@ -712,10 +726,22 @@ const cls = x => x==null ? 'nt' : (x>=META?'ok':(x>=80?'warn':'bad'));
 const colorSat = x => x==null ? 'var(--na)' : (x>=META?'var(--e)':(x>=80?'var(--r)':'var(--m)'));
 let TODAS_KEYS = TODAS_AREAS.flatMap(a=>a.items.map(i=>i[0]));
 
+/* Barra de distribución: cada tramo muestra cuántas respuestas tuvo (Excelente, Bueno, Regular, Malo) */
+const NOMBRES_ESC = {E:'Excelente',B:'Bueno',R:'Regular',M:'Malo'};
 function stk(c){
   const t=c.E+c.B+c.R+c.M; if(!t) return '<span class="tag nt">Sin respuestas</span>';
-  return `<div class="stk" title="E ${c.E} · B ${c.B} · R ${c.R} · M ${c.M}">${['E','B','R','M'].map(v=>c[v]?`<i style="width:${c[v]/t*100}%;background:var(--${v.toLowerCase()})"></i>`:'').join('')}</div>`;
+  return `<div class="stk">${['E','B','R','M'].map(v=>{ if(!c[v]) return ''; const p=c[v]/t*100;
+    return `<i class="s${v}" style="width:${p}%" title="${NOMBRES_ESC[v]}: ${c[v]} (${Math.round(p)} %)">${p>=9?c[v]:''}</i>`; }).join('')}</div>`;
 }
+const LEYENDA = `<div class="leyenda"><span class="stk"><i class="sE" style="padding:0 8px">Excelente</i></span><span class="stk"><i class="sB" style="padding:0 8px">Bueno</i></span><span class="stk"><i class="sR" style="padding:0 8px">Regular</i></span><span class="stk"><i class="sM" style="padding:0 8px">Malo</i></span><span style="font-weight:400;color:var(--mut)">El número en cada color = cuántas respuestas.</span></div>`;
+/* Barras separadas: una columna por calificación; el largo es el % de respuestas de esa pregunta */
+const COLS_ESC = '<th class="cE">Excelente</th><th class="cB">Bueno</th><th class="cR">Regular</th><th class="cM">Malo</th>';
+function barrasSep(c){
+  const t=c.E+c.B+c.R+c.M;
+  return ['E','B','R','M'].map(v=>{ const p=t?c[v]/t*100:0;
+    return `<td><div class="mb" title="${NOMBRES_ESC[v]}: ${c[v]} de ${t} (${Math.round(p)} %)"><span class="tr"><i class="s${v}" style="width:${p}%"></i></span><b class="${c[v]?'':'z'}">${c[v]}</b></div></td>`; }).join('');
+}
+const cnt = (n,tipo) => `<span class="cnt ${n?tipo:'z'}">${n}</span>`;
 
 function indicadores(F){
   const glob=contar(F,TODAS_KEYS), g1=contar(F,['g1']);
@@ -812,13 +838,13 @@ function renderPanel(){
   const crit = porPreg.filter(x=>x.sat<META).sort((a,b)=>(pocas(a.val)-pocas(b.val))||a.sat-b.sat||b.val-a.val);   // primero las que tienen suficientes respuestas
   $('#criticas').innerHTML = !porPreg.length ? '<div class="empty">No hay respuestas en este periodo.</div>'
     : !crit.length ? '<div class="empty">👍 Todas las preguntas con respuestas cumplen la meta de 90 % en este periodo.</div>'
-    : `<table class="crit"><tr><th>Pregunta</th><th>Distribución</th><th>Satisf.</th><th>Malo</th><th>vs ant.</th><th>n</th></tr>${crit.map(x=>`<tr><td>${esc(ETIQ[x.k])}</td><td>${stk(x.c)}</td><td><span class="tag ${cls(x.sat)}">${pct(x.sat)}</span>${avisoN(x.val)}</td><td>${x.c.M}</td><td>${deltaCorto(x.sat,x.ant)}</td><td>${x.val}</td></tr>`).join('')}</table>`;
+    : `<p class="hint" style="margin:0 0 8px">Cada barra muestra qué parte de las respuestas de esa pregunta fue Excelente, Bueno, Regular o Malo; el número es la cantidad de respuestas.</p><table class="crit"><tr><th>Pregunta</th>${COLS_ESC}<th>Satisf.</th><th>vs ant.</th><th>n</th></tr>${crit.map(x=>`<tr><td>${esc(ETIQ[x.k])}</td>${barrasSep(x.c)}<td><span class="tag ${cls(x.sat)}">${pct(x.sat)}</span>${avisoN(x.val)}</td><td>${deltaCorto(x.sat,x.ant)}</td><td>${x.val}</td></tr>`).join('')}</table>`;
 
   // Áreas
-  const leg = `<div class="legend"><span style="--c:var(--e)">Excelente</span><span style="--c:var(--b)">Bueno</span><span style="--c:var(--r)">Regular</span><span style="--c:var(--m)">Malo</span></div>`;
+  const leg = '';
   const filaArea = a=>{
     const s = contar(F,a.items.map(i=>i[0])), sa = contar(FA,a.items.map(i=>i[0]));
-    const det = a.items.map(([k,t])=>{const si=contar(F,[k]), sb=contar(FA,[k]);return `<tr><td>${esc(t)}</td><td style="width:34%">${stk(si.c)}</td><td><span class="tag ${cls(si.sat)}">${pct(si.sat)}</span>${avisoN(si.val)}</td><td>${deltaCorto(si.sat,sb.sat)}</td><td>${si.c.NA||0}</td></tr>`;}).join('');
+    const det = a.items.map(([k,t])=>{const si=contar(F,[k]), sb=contar(FA,[k]);return `<tr><td>${esc(t)}</td>${si.val?barrasSep(si.c):'<td colspan="4"><span class="tag nt">Sin respuestas</span></td>'}<td><span class="tag ${cls(si.sat)}">${pct(si.sat)}</span>${avisoN(si.val)}</td><td>${deltaCorto(si.sat,sb.sat)}</td><td>${si.c.NA||0}</td></tr>`;}).join('');
     return `<details class="area${s.val?'':' vacia'}"><summary class="arow">
         <span class="nm">${a.ico} ${esc(a.titulo)}${avisoN(s.val)}</span>
         <span class="bc"><div class="barw"><i style="width:${s.sat||0}%;background:${colorSat(s.sat)}"></i></div></span>
@@ -826,14 +852,17 @@ function renderPanel(){
         <span>${deltaCorto(s.sat,sa.sat)}</span>
         <span class="pt">${s.prom==null?'—':s.prom.toFixed(2)} / 4</span>
         <span class="nn">${s.val} resp.</span></summary>
-        <div style="padding:0 6px 10px">${leg}<table><tr><th>Pregunta</th><th>Distribución</th><th>Satisf.</th><th>vs ant.</th><th>N/A</th></tr>${det}</table></div></details>`;
+        <div style="padding:0 6px 10px">${leg}<table><tr><th>Pregunta</th>${COLS_ESC}<th>Satisf.</th><th>vs ant.</th><th>N/A</th></tr>${det}</table></div></details>`;
   };
   const fs = $('#fServ').value;
   const verHosp = PV.hosp.length>0, verUrg = PV.urg.length>0;
   const nHosp = F.filter(f=>!esUrg(f.servicio)).length, FU = F.filter(f=>esUrg(f.servicio));
   const dest = DESTINOS_URG.map(d=>`${d}: <b>${FU.filter(f=>f.destinoUrg===d).length}</b>`).join(' · ');
   const cabG = (t,n,extra='') => `<div class="grp"><b>${t}</b> <span>${plural(n,'encuesta','encuestas')}</span>${extra?`<div class="hint" style="margin-top:4px">${extra}</div>`:''}</div>`;
-  $('#tblAreas').innerHTML = `<div class="arow hd"><span>Área</span><span class="bc">Satisfacción</span><span>%</span><span>vs ant.</span><span class="pt">Puntaje</span><span class="nn">n</span></div>`
+  const cabTabla = `<div class="arow hd"><span>Área</span><span class="bc">Satisfacción</span><span>%</span><span>vs ant.</span><span class="pt">Puntaje</span><span class="nn">n</span></div>`;
+  // Vista de Admisión: lista directa de sus áreas, sin los encabezados de Hospitalización / Urgencias
+  const ordenAdm = GRUPOS_ADM.flatMap(g=>g.ids), visAdm = PV.hosp.concat(PV.urg).sort((x,y)=>ordenAdm.indexOf(x.id)-ordenAdm.indexOf(y.id));
+  $('#tblAreas').innerHTML = esAdm() ? cabTabla + visAdm.map(filaArea).join('') : cabTabla
     + (verHosp ? (fs?'':cabG('🏥 Hospitalización, Terapias e Imagen',nHosp)) + PV.hosp.map(filaArea).join('') : '')
     + (verUrg ? cabG('🚑 Urgencias',FU.length,FU.length&&!esAdm()?'Cómo terminó la atención — '+dest:'') + PV.urg.map(filaArea).join('') : '');
 
